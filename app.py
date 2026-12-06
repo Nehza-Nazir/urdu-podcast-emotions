@@ -10,7 +10,7 @@ from transformers import AutoTokenizer, AutoConfig, AutoModel
 st.set_page_config(page_title='Urdu Podcast Emotions', page_icon='🎙️', layout='wide')
 HERE = os.path.dirname(os.path.abspath(__file__))
 # Google Drive file ID of model_weights.pt (share the file as "Anyone with the link")
-WEIGHTS_DRIVE_ID = 'PASTE_FILE_ID_HERE'
+WEIGHTS_DRIVE_ID = '1T3PSUeVtNUUy22mSGMumnN7NaLMecdPr'
 
 # ---------------------------------------------------------------- theme (blue / gray / black, light + dark)
 THEMES = {
