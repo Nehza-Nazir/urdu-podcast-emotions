@@ -2,7 +2,7 @@
 Model: multilingual-e5-base fine-tuned on the human emotion labels (12 classes), exported by NB4_Final_Complete.ipynb.
 Needs meta.json next to this file. model_weights.pt is downloaded once from Google Drive (WEIGHTS_DRIVE_ID below).
 """
-import json, os, re, time
+import gc, json, os, re, time
 import numpy as np, pandas as pd, altair as alt, streamlit as st
 import torch, torch.nn as nn
 from transformers import AutoTokenizer, AutoConfig, AutoModel
@@ -77,9 +77,13 @@ def load_model():
     meta = json.load(open(os.path.join(HERE, 'meta.json'), encoding='utf-8'))
     tok = AutoTokenizer.from_pretrained(meta['encoder'])
     model = FTModel(meta['encoder'], len(meta['classes']))
-    state = torch.load(os.path.join(HERE, 'model_weights.pt'), map_location='cpu')
-    model.load_state_dict({k: v.float() for k, v in state.items()})
+    # mmap: read the fp16 weights from disk tensor by tensor (no second full copy in RAM -> fits the free tier)
+    state = torch.load(os.path.join(HERE, 'model_weights.pt'), map_location='cpu', mmap=True)
+    with torch.no_grad():
+        for k, t in model.state_dict().items():
+            t.copy_(state[k])
     del state
+    gc.collect()
     model.eval()
     return meta, tok, model
 
