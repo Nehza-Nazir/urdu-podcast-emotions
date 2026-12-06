@@ -1,0 +1,36 @@
+{
+ "encoder": "intfloat/multilingual-e5-base",
+ "prefix": "query: ",
+ "max_len": 192,
+ "classes": [
+  "sad",
+  "happy",
+  "disgust",
+  "surprise",
+  "fear",
+  "anger",
+  "contempt",
+  "sarcastic",
+  "neutral",
+  "excited",
+  "sympathetic",
+  "hopeful"
+ ],
+ "bias": [
+  -0.5999999999999999,
+  -0.7999999999999998,
+  0.0,
+  -1.6,
+  -1.0,
+  -0.5999999999999999,
+  -0.3999999999999999,
+  0.0,
+  0.0,
+  0.6000000000000001,
+  -0.19999999999999996,
+  -0.19999999999999996
+ ],
+ "loop_regex": "(?<!\\S)(\\S+)(?:\\s+\\1){3,}(?!\\S)",
+ "torch": "2.14.1+cu130",
+ "transformers": "5.24.0"
+}
