@@ -12,20 +12,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # Google Drive file ID of model_weights.pt (share the file as "Anyone with the link")
 WEIGHTS_DRIVE_ID = '1T3PSUeVtNUUy22mSGMumnN7NaLMecdPr'
 
-# ---------------------------------------------------------------- theme (blue / gray / black, light + dark)
-THEMES = {
-    'Dark':  {'bg': '#0B0F17', 'panel': '#121826', 'border': '#1F2937', 'text': '#E5E7EB', 'muted': '#9CA3AF',
-              'accent': '#3B82F6', 'accent2': '#60A5FA', 'grid': '#1F2937'},
-    'Light': {'bg': '#F4F6F9', 'panel': '#FFFFFF', 'border': '#D9DEE7', 'text': '#111827', 'muted': '#5B6472',
-              'accent': '#1D4ED8', 'accent2': '#2563EB', 'grid': '#E5E7EB'},
-}
+# ---------------------------------------------------------------- theme (blue / gray / black)
+T = {'bg': '#0B0F17', 'panel': '#121826', 'border': '#1F2937', 'text': '#E5E7EB', 'muted': '#9CA3AF',
+     'accent': '#3B82F6', 'accent2': '#60A5FA', 'grid': '#1F2937'}
 # 12 emotions: blues for calm/positive, grays for neutral, muted warm tones only where needed to tell classes apart
 EMO_COLORS = {'neutral': '#8B95A5', 'happy': '#3B82F6', 'excited': '#60A5FA', 'hopeful': '#93C5FD',
               'sympathetic': '#1E40AF', 'sad': '#4B5D7A', 'fear': '#7C8DB5', 'surprise': '#38BDF8',
               'anger': '#E05D5D', 'contempt': '#B07A5A', 'disgust': '#8F6BB3', 'sarcastic': '#D9A441'}
 
-mode = st.sidebar.radio('Theme', ['Dark', 'Light'], horizontal=True)
-T = THEMES[mode]
 st.markdown(f"""
 <style>
   .stApp {{ background: {T['bg']}; color: {T['text']}; }}
@@ -48,6 +42,14 @@ st.markdown(f"""
   .stProgress > div > div > div > div {{ background-color: {T['accent']}; }}
   [data-testid="stDataFrame"] {{ border: 1px solid {T['border']}; border-radius: 10px; }}
   .stTabs [data-baseweb="tab"] {{ color: {T['muted']}; }}
+  .phase {{ border-left: 3px solid {T['accent']}; padding: 0.15rem 0 0.15rem 0.7rem; margin: 0 0 0.85rem 0; }}
+  .phase b {{ color: {T['accent2']} !important; font-size: 0.9rem; }}
+  .phase p {{ color: {T['muted']} !important; font-size: 0.8rem; margin: 0.15rem 0 0 0; line-height: 1.35; }}
+  .phase .res {{ color: {T['text']} !important; font-weight: 600; }}
+  .final {{ background: {T['bg']}; border: 1px solid {T['accent']}; border-radius: 10px; padding: 0.7rem 0.9rem; }}
+  .final div {{ display: flex; justify-content: space-between; font-size: 0.82rem; margin: 0.2rem 0; }}
+  .final span {{ color: {T['muted']} !important; }}
+  .final b {{ color: {T['accent2']} !important; }}
   .stTabs [aria-selected="true"] {{ color: {T['accent2']} !important; border-bottom-color: {T['accent2']} !important; }}
 </style>""", unsafe_allow_html=True)
 
@@ -104,18 +106,14 @@ def predict(texts, meta, tok, model, bar, bs=16):
 # ---------------------------------------------------------------- page
 st.markdown(f"""<div class="hero"><h1>Urdu Podcast <span>Emotion Trends</span></h1>
 <p class="muted">Upload a transcribed episode. Every clip gets one of 12 emotions, and you see how the emotions change
-over the episode in 5-minute steps.</p></div>""", unsafe_allow_html=True)
+over the episode in 5-minute steps. CSV columns: <b>start_s</b> and <b>transcript</b> (or <b>human_transcript</b>).</p></div>""", unsafe_allow_html=True)
 
 with st.sidebar:
-    st.markdown('### About')
-    st.markdown('<p class="muted">Model: multilingual-e5-base fine-tuned on the human-labelled clips (12 emotions). '
-                'Runs on CPU. Your file is processed in memory and is not stored.</p>', unsafe_allow_html=True)
-    st.markdown('### Input format')
-    st.markdown('<p class="muted">CSV with the columns <b>start_s</b> (start time of the clip in seconds) and '
-                '<b>transcript</b> (Urdu text). <b>human_transcript</b> is accepted instead of transcript.</p>', unsafe_allow_html=True)
-    st.markdown('### Emotions')
-    st.markdown(' '.join(f'<span style="display:inline-block;margin:2px 4px;padding:2px 8px;border-radius:10px;'
-                         f'background:{c};color:#fff;font-size:0.78rem">{e}</span>' for e, c in EMO_COLORS.items()), unsafe_allow_html=True)
+    st.markdown('### Project phases')
+    st.markdown('''<div class="phase"><b>Phase 1 · Data &amp; cleaning</b><p>49,605 clips from 304 episodes. Empty/masked text removed, Whisper loops fixed, invalid labels dropped. Episode-grouped split 217 / 46 / 41.</p></div><div class="phase"><b>Phase 2 · NB1</b><p>Frozen XLM-R embeddings + MLP, FastText, focal loss + weighted sampler.</p><p class="res">Macro-F1 0.166</p></div><div class="phase"><b>Phase 3 · NB2</b><p>Frozen multilingual-e5 + MLP, context attention, rare genres merged into "Other".</p><p class="res">Macro-F1 0.188</p></div><div class="phase"><b>Phase 4 · NB3</b><p>TF-IDF word + char n-grams, audio features, context windows, ensemble, validation-tuned bias rule.</p><p class="res">Macro-F1 0.186</p></div><div class="phase"><b>Phase 5 · NB4 (final)</b><p>Fine-tuned multilingual-e5-base, 3 seeds, class-weighted loss, forward loss correction for Qwen labels, full ablations.</p><p class="res">Macro-F1 0.213</p></div>''', unsafe_allow_html=True)
+    st.markdown('### Final results')
+    st.markdown('''<div class="final"><div><span>Emotion F1 (12 classes)</span><b>0.213</b></div><div><span>Emotion F1 (7 classes)</span><b>0.289</b></div><div><span>Emotion accuracy</span><b>50.6%</b></div><div><span>Genre F1 (episode)</span><b>0.675</b></div><div><span>Genre accuracy</span><b>74.6%</b></div><div><span>Qwen labels, forward correction</span><b>0.129 → 0.230</b></div></div>''', unsafe_allow_html=True)
+    st.caption('Test set: 41 unseen episodes, human labels. The app uses one fine-tuned e5 model (F1 0.208).')
 
 WEIGHTS = os.path.join(HERE, 'model_weights.pt')
 if not os.path.exists(WEIGHTS):
